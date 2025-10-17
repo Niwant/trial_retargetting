@@ -17,7 +17,7 @@ interface ChatbotProps {
 // API endpoints for different models
 const MODEL_ENDPOINTS = {
   bamm: "https://relaxing-guiding-sailfish.ngrok-free.app",
-  maskcontrol: "", // TODO: Add endpoint when available
+  maskcontrol: "https://maskcontrol.ngrok.app", // TODO: Add endpoint when available
   dancemosaic: "", // TODO: Add endpoint when available
 };
 
@@ -61,52 +61,73 @@ export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, select
     setTextFields(newFields);
   };
 
-  const handleInitialSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!textFields.some(field => field.trim() !== '')) return;
 
-    onSend();
-    const dataArray = textFields.filter(field => field.trim() !== '');
-    setSubmittedData(dataArray);
+// ... existing code ...
 
-    try {
-      const formData = {
-        text_prompt: dataArray,
-        motion_length: -1,
-        repeat_times: 1,
-        gpu_id: 0,
-        seed: 1,
-        ext: "generation_fast"
-      };
+const handleInitialSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  
+  // Skip text field validation for MaskControl (it doesn't use text inputs)
+  if (selectedModel !== "maskcontrol" && !textFields.some(field => field.trim() !== '')) {
+    return;
+  }
 
-      const response = await axios.post(
-        port + '/generate-motion',
-        formData,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-            'Access-Control-Allow-Origin': '*',
-          }
-        }
-      );
+  onSend();
+  const dataArray = textFields.filter(field => field.trim() !== '');
+  setSubmittedData(dataArray);
 
-      if (response.status !== 200) throw new Error(`HTTP error! Status: ${response.status}`);
-      const data = response.data;
+  let formData: any;
+  let endpoint: string;
 
-      if (data.filenames) {
-        setFileName(data.filenames);
-        localStorage.removeItem("audio_enabled"); // 🚫 prevent audio from playing
-        localStorage.removeItem("audio");   
-        onFileReceived(`${port}/mesh/public/${data.filenames}`);
-        setIsEditing(true);
-      } else {
-        console.error("No BVH files returned from backend.");
+  if (selectedModel === "maskcontrol") {
+    // MaskControl - no parameters needed, just trigger
+    formData = {};  // Empty payload
+    endpoint = `${port}/maskcontrol/generate-avoidance`;
+  } else {
+    // Default BAMM or other model payload
+    formData = {
+      text_prompt: dataArray,
+      motion_length: -1,
+      repeat_times: 1,
+      gpu_id: 0,
+      seed: 1,
+      ext: "generation_fast"
+    };
+    endpoint = `${port}/generate-motion`;
+  }
+
+  try {
+    const response = await axios.post(endpoint, formData, {
+      headers: {
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true',
+        'Access-Control-Allow-Origin': '*',
       }
-    } catch (error) {
-      console.error("Error sending message:", error);
+    });
+
+    if (response.status !== 200) throw new Error(`HTTP error! Status: ${response.status}`);
+    const data = response.data;
+
+    const filename = selectedModel === "maskcontrol"
+      ? data.filename      // Use API response
+      : data.filenames;
+
+    if (filename) {
+      setFileName(filename);
+      localStorage.removeItem("audio_enabled");
+      localStorage.removeItem("audio");
+      onFileReceived(`${port}/mesh/public/${filename}`);
+      if (selectedModel !== "maskcontrol") {
+        setIsEditing(true); // Disable editing for maskcontrol
+      }
+    } else {
+      console.error("No BVH files returned from backend.");
     }
-  };
+  } catch (error) {
+    console.error("Error sending message:", error);
+  }
+};
+  
 
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,7 +218,9 @@ export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, select
         <span className="text-xs text-gray-500">
           {isEditing 
             ? "Add new motions to the animation using the tabs below."
-            : "Describe the motion you want to generate. Add multiple prompts for batch generation."}
+            : selectedModel === 'maskcontrol'
+              ? "Click Generate to run MaskControl with preset avoidance constraints."
+              : "Describe the motion you want to generate. Add multiple prompts for batch generation."}
         </span>
       </div>
 
@@ -240,6 +263,23 @@ export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, select
               )}
             </div>
           </div>
+        ) : selectedModel === 'maskcontrol' ? (
+          // Simple info card for MaskControl
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <span className="text-2xl">🎯</span>
+              <div>
+                <h4 className="font-semibold text-sm text-blue-900 mb-1">
+                  MaskControl Generation
+                </h4>
+                <p className="text-xs text-blue-700 leading-relaxed">
+                  Generates motion with spatial constraints using preset parameters:
+                  <br/>• Motion length: 196 frames
+                  <br/>• Optimization: 100 iter/step, 600 final
+                </p>
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             {textFields.map((text, index) => (
@@ -266,7 +306,7 @@ export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, select
         )}
       </div>
 
-      {!isEditing && (
+      {!isEditing && selectedModel !== 'maskcontrol' && (
         <button
           type="button"
           onClick={() => addTextField(textFields.length - 1)}
@@ -283,7 +323,7 @@ export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, select
           className="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-2 rounded-lg flex items-center justify-center gap-2 shadow-md transition text-base font-semibold border-none"
         >
           <Send className="h-5 w-5" />
-          {isEditing ? "Add Motion" : "Generate"}
+          {isEditing ? "Add Motion" : selectedModel === 'maskcontrol' ? "Generate Motion" : "Generate"}
         </Button>
       </div>
     </form>

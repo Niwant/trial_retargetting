@@ -33,8 +33,8 @@ const AI_MODELS: AIModel[] = [
   {
     id: "maskcontrol",
     name: "MaskControl",
-    description: "Coming soon",
-    available: false,
+    description: "MaskControl",
+    available: true,
   },
   {
     id: "dancemosaic",

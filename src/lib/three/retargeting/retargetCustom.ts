@@ -26,6 +26,11 @@ export function retargetCustomModel(source: any, targetModel: any): RetargetResu
     }
   };
   
+  // Debug: Log source skeleton bone names
+  console.log('🔍 Custom - Source skeleton bones:', source.skeleton.bones.map((b: any) => b.name));
+  console.log('🔍 Custom - Source clip tracks:', source.clip.tracks.length);
+  console.log('🔍 Custom - Target skin skeleton bones:', targetSkin.skeleton.bones.map((b: any) => b.name).slice(0, 10), '...');
+  
   const retargetedClip = SkeletonUtils.retargetClip(targetSkin, source.skeleton, source.clip, retargetOptions);
   console.log('Custom retargetedClip:', retargetedClip);
   console.log('Custom retargetedClip tracks:', retargetedClip.tracks.length);

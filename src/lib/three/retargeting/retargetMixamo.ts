@@ -57,11 +57,36 @@ export function retargetMixamoModel(source: any, targetModel: any, characterName
     }
   }
 
+  // Debug: Log source skeleton bone names
+  console.log('🔍 Source skeleton bones:', source.skeleton.bones.map((b: any) => b.name));
+  console.log('🔍 Source clip tracks:', source.clip.tracks.length);
+  console.log('🔍 Source clip track names (first 10):', source.clip.tracks.slice(0, 10).map((t: any) => t.name));
+  console.log('🔍 Target skin skeleton bones:', targetSkin.skeleton.bones.map((b: any) => b.name).slice(0, 10), '...');
+  console.log('🔍 Retarget options:', retargetOptions);
+  
   const retargetedClip = SkeletonUtils.retargetClip(targetSkin, source.skeleton, source.clip, retargetOptions);
   console.log('Mixamo retargetedClip:', retargetedClip);
+  console.log('Mixamo retargetedClip tracks:', retargetedClip?.tracks.length);
 
   if (!retargetedClip || retargetedClip.tracks.length === 0) {
-    console.error('Mixamo retargeting did not produce animation tracks.');
+    console.error('❌ Mixamo retargeting did not produce animation tracks.');
+    console.error('Trying fallback without scale/options...');
+    
+    // Try fallback retargeting with minimal options
+    const fallbackOptions = {
+      hip: 'Hips',
+      getBoneName: retargetOptions.getBoneName,
+    };
+    const fallbackClip = SkeletonUtils.retargetClip(targetSkin, source.skeleton, source.clip, fallbackOptions);
+    console.log('Fallback clip tracks:', fallbackClip?.tracks.length);
+    
+    if (fallbackClip && fallbackClip.tracks.length > 0) {
+      console.log('✅ Fallback retargeting succeeded!');
+      const mixer = new THREE.AnimationMixer(targetSkin);
+      mixer.clipAction(fallbackClip).play();
+      return { mixer, clip: fallbackClip };
+    }
+    
     return null;
   }
   

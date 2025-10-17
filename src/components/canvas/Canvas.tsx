@@ -55,6 +55,7 @@ const CanvasComponent = ({
   const animationClipsRef = useRef<THREE.AnimationClip[]>([]);
   const lastSourceRef = useRef<{ clip: THREE.AnimationClip; skeleton: THREE.Skeleton } | null>(null);
   const bvhUrlRef = useRef<string | null>(null);
+  const avoidanceSpheresRef = useRef<THREE.Mesh[]>([]);
 
   const {
     characterScale,
@@ -427,6 +428,44 @@ const CanvasComponent = ({
           const source = getSource(sourceModel);
           lastSourceRef.current = source;
           
+          // Remove existing avoidance spheres
+          avoidanceSpheresRef.current.forEach(sphere => {
+            scene.remove(sphere);
+            sphere.geometry.dispose();
+            (sphere.material as THREE.Material).dispose();
+          });
+          avoidanceSpheresRef.current = [];
+
+          // Add MaskControl avoidance point markers if this is a MaskControl BVH
+          const isMaskControlFile = bvhFile.includes('avoidance_output.bvh');
+          if (isMaskControlFile) {
+            const avoidancePoints = [
+              [0.5, 0.9508, 1.5],
+              [-1.5, 0.9898, 4],
+              [1.5, 0.9508, 5.5],
+              [3, 0.9898, 3],
+            ];
+
+            console.log('🎯 Adding MaskControl avoidance point markers');
+            avoidancePoints.forEach((point, index) => {
+              const geometry = new THREE.SphereGeometry(0.6, 32, 32); // Bigger spheres (0.8 radius)
+              const material = new THREE.MeshStandardMaterial({ 
+                color: 0xff0000, // Red color
+                emissive: 0xff0000,
+                emissiveIntensity: 0.6,
+                transparent: true,
+                opacity: 0.7,
+              });
+              const sphere = new THREE.Mesh(geometry, material);
+              sphere.position.set(point[0], point[1], point[2]);
+              sphere.castShadow = true;
+              sphere.receiveShadow = true;
+              sphere.name = `avoidance-point-${index}`;
+              scene.add(sphere);
+              avoidanceSpheresRef.current.push(sphere);
+            });
+          }
+          
           animationClipsRef.current = [];
 
           const retargetResults = targetModels.map((targetModel, index) => {
@@ -526,6 +565,14 @@ const CanvasComponent = ({
       renderer.setAnimationLoop(null);
       renderer.dispose();
       mixers.forEach(mixer => mixer.stopAllAction());
+      
+      // Clean up avoidance spheres
+      avoidanceSpheresRef.current.forEach(sphere => {
+        scene.remove(sphere);
+        sphere.geometry.dispose();
+        (sphere.material as THREE.Material).dispose();
+      });
+      avoidanceSpheresRef.current = [];
     };
   }, [selectedCharacters, bvhFile, trigger, showSkeleton, characterScale]);
 
