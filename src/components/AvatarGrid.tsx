@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import LazyImage from "./LazyImage";
 import { CheckCircle2, Plus, Minus, Users } from "lucide-react";
+import mixamoTargets from "@/lib/mixamo_targets.json";
 
 interface AvatarGridProps {
   onSelectAvatar?: (filename: string) => void; // Keep for backward compatibility
@@ -26,8 +27,14 @@ export default function AvatarGrid({
   scrollable = true,
 }: AvatarGridProps) {
   const [files, setFiles] = useState<string[]>([]);
-  const [source, setSource] = useState<'custom' | 'mixamo'>("custom");
+  const [source, setSource] = useState<'custom' | 'mixamo'>("mixamo");
   const [singleSelected, setSingleSelected] = useState<string | null>(null); // For single mode
+
+  // Helper function to get mixamo character image
+  const getMixamoImage = (filename: string): string => {
+    const target = mixamoTargets.find((t: any) => t.charactername === filename);
+    return target?.image || "/file.svg";
+  };
 
   useEffect(() => {
     const fetchFiles = async () => {
@@ -238,11 +245,20 @@ export default function AvatarGrid({
               </div>
             )}
 
-            <div className="aspect-[3/4] relative rounded-t-xl overflow-hidden flex items-center justify-center">
+            <div className="aspect-[3/4] relative rounded-t-xl overflow-hidden flex items-center justify-center bg-gray-50">
               {source === 'custom' ? (
                 <LazyImage filename={filename} />
               ) : (
-                <img src="/file.svg" alt="FBX" className="w-10 h-10 opacity-70" />
+                <img 
+                  src={getMixamoImage(filename)} 
+                  alt={filename.split('/').pop() || "Character"} 
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    // Fallback to generic icon if image fails to load
+                    (e.target as HTMLImageElement).src = "/file.svg";
+                    (e.target as HTMLImageElement).className = "w-10 h-10 opacity-70";
+                  }}
+                />
               )}
             </div>
             <div className={`text-xs text-center px-2 py-2 font-medium truncate
