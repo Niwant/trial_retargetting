@@ -17,7 +17,8 @@ interface ChatbotProps {
 // API endpoints for different models
 const MODEL_ENDPOINTS = {
   bamm: "https://relaxing-guiding-sailfish.ngrok-free.app",
-  maskcontrol: "https://maskcontrol.ngrok.app", // TODO: Add endpoint when available
+  maskcontrol: "https://maskcontrol.ngrok.app",
+  momask: "", // TODO: Add endpoint when available
   dancemosaic: "", // TODO: Add endpoint when available
 };
 
@@ -207,8 +208,7 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
   return (
     <form
       onSubmit={isEditing ? handleEditSubmit : handleInitialSubmit}
-      className="w-full h-full bg-transparent flex flex-col gap-3 p-3 justify-between"
-      style={{ minHeight: 340, maxWidth: 340 }}
+      className="w-full h-full bg-transparent flex flex-col gap-2 justify-between"
     >
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
@@ -224,7 +224,7 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
         </span>
       </div>
 
-      <div className="flex flex-col gap-3 flex-1 justify-center">
+      <div className="flex flex-col gap-2 flex-1 min-h-0 justify-center overflow-y-auto">
         {isEditing ? (
           <div className="flex flex-col gap-3">
             {/* TABS */}

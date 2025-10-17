@@ -33,8 +33,14 @@ const AI_MODELS: AIModel[] = [
   {
     id: "maskcontrol",
     name: "MaskControl",
-    description: "MaskControl",
+    description: "Spatial motion with constraints",
     available: true,
+  },
+  {
+    id: "momask",
+    name: "MoMask",
+    description: "Coming soon",
+    available: false,
   },
   {
     id: "dancemosaic",
@@ -83,69 +89,55 @@ export function CanvasOverlays({
         )}
       </div>
 
-      <div className="absolute top-6 right-6 bottom-6 z-50 flex flex-col gap-4">
-        <div className="w-72 rounded-2xl border border-slate-200 bg-white/90 p-6 shadow-lg backdrop-blur">
-          <div className="mb-5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+      <div className="absolute top-6 right-6 bottom-6 z-50 flex flex-col gap-4 w-72 max-w-[calc(100vw-3rem)]">
+        <div className="w-full rounded-2xl border border-slate-200 bg-white/90 p-4 md:p-6 shadow-lg backdrop-blur">
+          <div className="mb-3 md:mb-5 flex items-center justify-between">
+            <div className="flex items-center gap-2 md:gap-3">
+              <div className="flex h-8 w-8 md:h-9 md:w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500 text-sm md:text-base">
                 🪙
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-800">Credits</h3>
-                <p className="text-xs text-slate-500">Token management</p>
+                <h3 className="text-xs md:text-sm font-semibold text-slate-800">Credits</h3>
+                <p className="text-[10px] md:text-xs text-slate-500">Token management</p>
               </div>
             </div>
             <button
-              className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
+              className="rounded-lg border border-slate-200 px-2 md:px-3 py-1.5 md:py-2 text-[10px] md:text-xs font-medium text-slate-600 transition hover:bg-slate-100"
               type="button"
             >
               Refill
             </button>
           </div>
 
-          <div className="space-y-4 text-slate-600">
-            <div className="rounded-xl border border-slate-200 bg-white px-3 py-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-500">Available tokens</span>
-                <span className="text-base font-semibold text-slate-800">1,247</span>
+          <div className="space-y-2 md:space-y-3 text-slate-600">
+            <div className="rounded-xl border border-slate-200 bg-white px-2 md:px-3 py-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] md:text-xs font-medium text-slate-500">Available</span>
+                <span className="text-sm md:text-base font-semibold text-slate-800">1,247</span>
               </div>
-              <div className="mt-1 text-xs text-slate-400">Ready for motion generation</div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white px-3 py-3">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="font-medium text-slate-500">Motion generations</span>
-                <span className="text-base font-semibold text-slate-800">~24 remaining</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-400">Based on current usage</div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span>Usage progress</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[10px] md:text-xs text-slate-500">
+                <span>Usage (342 / 1,589)</span>
                 <span className="font-medium text-slate-700">78%</span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+              <div className="h-2 w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100">
                 <div className="h-full rounded-full bg-blue-500" style={{ width: '78%' }}></div>
               </div>
-            </div>
-
-            <div className="flex justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
-              <span>Used: 342 tokens</span>
-              <span>Total: 1,589 tokens</span>
             </div>
           </div>
         </div>
 
-        <div className="w-72 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white/90 shadow-lg backdrop-blur flex flex-col">
-          <div className="border-b border-slate-200 px-6 py-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+        <div className="w-full flex-1 min-h-0 overflow-hidden rounded-2xl border border-slate-200 bg-white/90 shadow-lg backdrop-blur flex flex-col">
+          <div className="border-b border-slate-200 px-4 md:px-6 py-3 md:py-4 flex-shrink-0">
+            <div className="flex items-center gap-2 md:gap-3 mb-2 md:mb-3">
+              <div className="flex h-8 w-8 md:h-9 md:w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500 text-sm md:text-base">
                 🤖
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-800">Motion AI</h3>
-                <p className="text-xs text-slate-500">Generate animations</p>
+                <h3 className="text-xs md:text-sm font-semibold text-slate-800">Motion AI</h3>
+                <p className="text-[10px] md:text-xs text-slate-500">Generate animations</p>
               </div>
             </div>
             
@@ -207,7 +199,7 @@ export function CanvasOverlays({
             </div>
           </div>
           {onFileReceived && onSend && onAvatarUpdate && (
-            <div className="px-4 py-4 flex-1 overflow-auto">
+            <div className="px-4 py-4 flex-1 min-h-0 flex flex-col overflow-hidden">
               <Chatbot
                 onFileReceived={onFileReceived}
                 onSend={onSend}
