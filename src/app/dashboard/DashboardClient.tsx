@@ -24,7 +24,7 @@ export default function Home() {
   const [trigger, setTrigger] = useState(false)
   // 🆕 NEW: Multi-character state management
   const [multiCharacterMode, setMultiCharacterMode] = useState(false)
-  const [selectedAvatars, setSelectedAvatars] = useState<string[]>([])
+  const [selectedAvatars, setSelectedAvatars] = useState<string[]>(["/assets/mixamo/amy.fbx"])
   const [activePanel, setActivePanel] = useState("avatars")
   
   // 🆕 NEW: Play controls state (copied from Canvas)

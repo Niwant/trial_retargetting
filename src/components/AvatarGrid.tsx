@@ -50,6 +50,13 @@ export default function AvatarGrid({
     fetchFiles();
   }, [source]);
 
+  // Sync singleSelected with selectedAvatars for single mode
+  useEffect(() => {
+    if (!multiCharacterMode && selectedAvatars.length > 0) {
+      setSingleSelected(selectedAvatars[0]);
+    }
+  }, [selectedAvatars, multiCharacterMode]);
+
   // Handle single character selection (original behavior)
   const handleSingleSelect = (filename: string) => {
     setSingleSelected(filename);
@@ -133,16 +140,16 @@ export default function AvatarGrid({
       <div className="flex items-center justify-between">
         <div className="inline-flex rounded-lg border border-gray-200 overflow-hidden">
           <button
-            className={`px-3 py-1.5 text-xs font-medium ${source === 'custom' ? 'bg-blue-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
-            onClick={() => handleSourceChange('custom')}
-          >
-            Custom
-          </button>
-          <button
-            className={`px-3 py-1.5 text-xs font-medium border-l border-gray-200 ${source === 'mixamo' ? 'bg-blue-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
+            className={`px-3 py-1.5 text-xs font-medium ${source === 'mixamo' ? 'bg-blue-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
             onClick={() => handleSourceChange('mixamo')}
           >
             Mixamo
+          </button>
+          <button
+            className={`px-3 py-1.5 text-xs font-medium border-l border-gray-200 ${source === 'custom' ? 'bg-blue-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
+            onClick={() => handleSourceChange('custom')}
+          >
+            Custom
           </button>
         </div>
       </div>
