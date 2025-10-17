@@ -24,7 +24,7 @@ export default function Home() {
   const [trigger, setTrigger] = useState(false)
   // 🆕 NEW: Multi-character state management
   const [multiCharacterMode, setMultiCharacterMode] = useState(false)
-  const [selectedAvatars, setSelectedAvatars] = useState<string[]>(["/assets/mixamo/amy.fbx"])
+  const [selectedAvatars, setSelectedAvatars] = useState<string[]>(["/mixamo/amy.fbx"])
   const [activePanel, setActivePanel] = useState("avatars")
   
   // 🆕 NEW: Play controls state (copied from Canvas)
@@ -86,7 +86,7 @@ export default function Home() {
       }
 
       // If a Mixamo FBX path is selected, use selectedAvatars to drive Canvas
-      if (folderName.toLowerCase().endsWith('.fbx') || folderName.includes('/assets/mixamo/')) {
+      if (folderName.toLowerCase().endsWith('.fbx') || folderName.includes('/mixamo/')) {
         setSelectedAvatars([folderName])
         setTrigger((prev) => !prev)
         return
