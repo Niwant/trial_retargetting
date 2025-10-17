@@ -6,12 +6,14 @@
 - **[Chatbot.md](./Chatbot.md)** - Text prompt motion generation interface
 - **[Canvas.md](./Canvas.md)** - Main 3D viewport for motion visualization  
 - **[create_glb.md](./create_glb.md)** - GLB model creation and export utilities
+- **[TrajectoryGenerators.md](./TrajectoryGenerators.md)** - Preset motion path generators and trajectory utilities
 
 ## 📋 Remaining Components to Document
 
 ### Main Application Components
 - **ThreeCanvas.tsx** - Background 3D scene with character showcase
 - **FileUploadButton.tsx** - Audio file upload with motion generation
+- **TrajectoryCanvas.tsx** - Interactive trajectory drawing and preset selection (documented in TrajectoryGenerators.md)
 
 ### Interface Components
 - **AvatarGrid.tsx** - Avatar thumbnail grid display

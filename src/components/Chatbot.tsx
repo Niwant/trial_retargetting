@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Send, Plus, Trash2 } from "lucide-react";
 import axios from 'axios';
 import FileUploadButton from "./FileUploadButton";
+import TrajectoryCanvas from "./TrajectoryCanvas";
 
 interface ChatbotProps {
   onFileReceived: (filename: string) => void;
@@ -22,6 +23,8 @@ const MODEL_ENDPOINTS = {
   dancemosaic: "", // TODO: Add endpoint when available
 };
 
+type MaskControlMode = 'avoidance' | 'trajectory' | 'control_joint';
+
 type EditOperation = 'prefix' | 'in-between' | 'suffix';
 
 export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, selectedModel = 'bamm' }: ChatbotProps) {
@@ -30,6 +33,8 @@ export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, select
   const [submittedData, setSubmittedData] = useState<string[] | null>(null);
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [editOperation, setEditOperation] = useState<EditOperation>('in-between');
+  const [maskControlMode, setMaskControlMode] = useState<MaskControlMode>('avoidance');
+  const [trajectoryPath, setTrajectoryPath] = useState<{ x: number; y: number }[]>([]);
   
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -81,9 +86,41 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
   let endpoint: string;
 
   if (selectedModel === "maskcontrol") {
-    // MaskControl - no parameters needed, just trigger
-    formData = {};  // Empty payload
-    endpoint = `${port}/maskcontrol/generate-avoidance`;
+    // MaskControl - check mode
+    if (maskControlMode === 'trajectory') {
+      // First, send the trajectory path
+      if (trajectoryPath.length < 2) {
+        alert("Please draw a trajectory path first");
+        return;
+      }
+      
+      try {
+        await axios.post(`${port}/maskcontrol/set-trajectory`, {
+          path: trajectoryPath,
+          canvas_width: 280,
+          canvas_height: 200
+        }, {
+          headers: {
+            'Content-Type': 'application/json',
+            'ngrok-skip-browser-warning': 'true',
+          }
+        });
+        
+        formData = {};
+        endpoint = `${port}/maskcontrol/generate-custom`;
+      } catch (error) {
+        console.error("Error setting trajectory:", error);
+        return;
+      }
+    } else if (maskControlMode === 'control_joint') {
+      // Control Joint mode
+      formData = {};
+      endpoint = `${port}/maskcontrol/generate-control-joint`;
+    } else {
+      // Avoidance mode
+      formData = {};
+      endpoint = `${port}/maskcontrol/generate-avoidance`;
+    }
   } else {
     // Default BAMM or other model payload
     formData = {
@@ -110,7 +147,7 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
     const data = response.data;
 
     const filename = selectedModel === "maskcontrol"
-      ? data.filename      // Use API response
+      ? data.filename      // Use API response (avoidance_output.bvh or custom_output.bvh)
       : data.filenames;
 
     if (filename) {
@@ -219,7 +256,11 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
           {isEditing 
             ? "Add new motions to the animation using the tabs below."
             : selectedModel === 'maskcontrol'
-              ? "Click Generate to run MaskControl with preset avoidance constraints."
+              ? maskControlMode === 'trajectory'
+                ? "Draw a path on the canvas for the character to follow."
+                : maskControlMode === 'control_joint'
+                  ? "Generate motion with joint control constraints."
+                  : "Generate motion with preset avoidance constraints."
               : "Describe the motion you want to generate. Add multiple prompts for batch generation."}
         </span>
       </div>
@@ -264,21 +305,70 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
             </div>
           </div>
         ) : selectedModel === 'maskcontrol' ? (
-          // Simple info card for MaskControl
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <span className="text-2xl">🎯</span>
-              <div>
-                <h4 className="font-semibold text-sm text-blue-900 mb-1">
-                  MaskControl Generation
-                </h4>
-                <p className="text-xs text-blue-700 leading-relaxed">
-                  Generates motion with spatial constraints using preset parameters:
-                  <br/>• Motion length: 196 frames
-                  <br/>• Optimization: 100 iter/step, 600 final
-                </p>
-              </div>
+          // MaskControl with mode selection
+          <div className="flex flex-col gap-3">
+            {/* Mode tabs */}
+            <div className="flex w-full bg-gray-100 rounded-lg p-1">
+              <button 
+                type="button" 
+                onClick={() => setMaskControlMode('avoidance')} 
+                className={`flex-1 py-2 text-xs font-medium rounded-md transition ${maskControlMode === 'avoidance' ? 'bg-white text-blue-600 shadow' : 'text-gray-500'}`}
+              >
+                Avoidance
+              </button>
+              <button 
+                type="button" 
+                onClick={() => setMaskControlMode('trajectory')} 
+                className={`flex-1 py-2 text-xs font-medium rounded-md transition ${maskControlMode === 'trajectory' ? 'bg-white text-blue-600 shadow' : 'text-gray-500'}`}
+              >
+                Trajectory
+              </button>
+              <button 
+                type="button" 
+                onClick={() => setMaskControlMode('control_joint')} 
+                className={`flex-1 py-2 text-xs font-medium rounded-md transition ${maskControlMode === 'control_joint' ? 'bg-white text-blue-600 shadow' : 'text-gray-500'}`}
+              >
+                Control Joint
+              </button>
             </div>
+
+            {/* Content based on mode */}
+            {maskControlMode === 'avoidance' ? (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <div className="flex items-start gap-2">
+                  <span className="text-xl">🎯</span>
+                  <div>
+                    <h4 className="font-semibold text-xs text-blue-900 mb-1">
+                      Avoidance Generation
+                    </h4>
+                    <p className="text-[10px] text-blue-700 leading-relaxed">
+                      Motion with preset avoidance constraints
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : maskControlMode === 'control_joint' ? (
+              <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+                <div className="flex items-start gap-2">
+                  <span className="text-xl">🦴</span>
+                  <div>
+                    <h4 className="font-semibold text-xs text-purple-900 mb-1">
+                      Control Joint Generation
+                    </h4>
+                    <p className="text-[10px] text-purple-700 leading-relaxed">
+                      Advanced joint control with custom constraints
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <div className="text-[10px] text-gray-600 mb-1">
+                  Draw the path for the character to follow:
+                </div>
+                <TrajectoryCanvas onPathComplete={setTrajectoryPath} />
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
