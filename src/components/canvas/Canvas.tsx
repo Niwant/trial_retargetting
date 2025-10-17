@@ -423,7 +423,10 @@ const CanvasComponent = ({
                 resolve(result);
               });
           });
-
+          // const loader = new BVHLoader();
+          // const sourceModel = await new Promise((resolve, reject) => {
+          //   loader.load('dance6.bvh', resolve, undefined, reject);
+          // });
           const source = getSource(sourceModel);
           lastSourceRef.current = source;
           
