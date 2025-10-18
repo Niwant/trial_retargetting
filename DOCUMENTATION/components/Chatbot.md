@@ -9,12 +9,12 @@ interface ChatbotProps {
   onFileReceived: (filename: string) => void;
   onSend: () => void;
   onAvatarUpdate: () => void;
-  selectedModel?: string; // 'bamm' | 'maskcontrol' | 'momask' | 'dancemosaic'
+  selectedModel?: string; // 'bamm' | 'maskcontrol' | 'mmm' | 'dancemosaic'
 }
 ```
 
 ## Key Features
-- **Multi-Model Support**: Switch between BAMM, MaskControl, MoMask, and DanceMosaic
+- **Multi-Model Support**: Switch between BAMM, MaskControl, MMM, and DanceMosaic
 - **Dynamic Text Fields**: Add/remove prompt input fields for batch generation
 - **Text-to-Motion Generation**: Convert natural language to BVH animations
 - **MaskControl Modes**: Three specialized control modes (Avoidance, Trajectory, Control Joint)
@@ -30,7 +30,7 @@ interface ChatbotProps {
 const MODEL_ENDPOINTS = {
   bamm: "https://relaxing-guiding-sailfish.ngrok-free.app",
   maskcontrol: "https://maskcontrol.ngrok.app",
-  momask: "",          // Coming soon
+  mmm: "",             // Coming soon
   dancemosaic: "",     // Coming soon
 };
 ```
@@ -207,7 +207,7 @@ After initial generation, users can add motion segments:
   onFileReceived={(filename) => setBvhFile(filename)}
   onSend={() => setGenerating(true)}
   onAvatarUpdate={() => refreshAvatars()}
-  selectedModel="maskcontrol"  // or 'bamm', 'momask', 'dancemosaic'
+  selectedModel="maskcontrol"  // or 'bamm', 'mmm', 'dancemosaic'
 />
 ```
 

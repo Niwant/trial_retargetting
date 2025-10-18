@@ -19,7 +19,7 @@ interface ChatbotProps {
 const MODEL_ENDPOINTS = {
   bamm: "https://relaxing-guiding-sailfish.ngrok-free.app",
   maskcontrol: "https://maskcontrol.ngrok.app",
-  momask: "", // TODO: Add endpoint when available
+  mmm: "", // TODO: Add endpoint when available
   dancemosaic: "", // TODO: Add endpoint when available
 };
 
