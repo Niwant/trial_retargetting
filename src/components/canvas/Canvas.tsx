@@ -1509,7 +1509,7 @@ const CanvasComponent = ({
                 </svg>
                 Object Shape
               </label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => updateShapeType(selectedSphere, 'sphere')}
                   className={`px-3 py-2 text-xs rounded-lg transition font-medium flex items-center gap-2 ${
@@ -1534,7 +1534,7 @@ const CanvasComponent = ({
                 </button>
                 <button
                   onClick={() => updateShapeType(selectedSphere, 'cone')}
-                  className={`px-3 py-2 text-xs rounded-lg transition font-medium flex items-center gap-2 ${
+                  className={`px-3 py-2 text-xs rounded-lg transition font-medium flex items-center gap-2 col-span-2 ${
                     pointShapes[selectedSphere] === 'cone' 
                       ? 'bg-pink-500 text-white shadow-md' 
                       : 'bg-gray-100 hover:bg-pink-100 text-gray-700'

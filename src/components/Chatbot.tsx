@@ -179,8 +179,8 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
       formData = {
         text_prompt: "a person walks forward",  // or pass UI text
         motion_length: 196,
-        iter_each: 0,  // ✅ Increased from 0 to 100 for better avoidance
-        iter_last: 100,  // ✅ Increased from 100 to 600 for stronger optimization
+        iter_each: 100,  // ✅ Increased from 0 to 100 for better avoidance
+        iter_last: 600,  // ✅ Increased from 100 to 600 for stronger optimization
         avoidance_points: avoidancePoints
       };
       endpoint = `${port}/maskcontrol/generate-avoidance`;
