@@ -307,34 +307,6 @@ export function createCustomTrajectory(
  */
 export const TRAJECTORY_PRESETS = [
   {
-    id: 'line',
-    name: 'Straight Line',
-    description: 'Simple forward motion',
-    icon: '→',
-    generator: drawStraightLine,
-  },
-  {
-    id: 'sine',
-    name: 'Sine Wave',
-    description: 'Smooth S-curve path',
-    icon: '〰️',
-    generator: getSine,
-  },
-  {
-    id: 'circle',
-    name: 'Large Circle',
-    description: 'Circular motion with waves',
-    icon: '⭕',
-    generator: () => drawCircleWithWaves(),
-  },
-  {
-    id: 'circle-small',
-    name: 'Small Circle',
-    description: 'Tight circular motion',
-    icon: '🔵',
-    generator: () => drawCircleWithWaves2(),
-  },
-  {
     id: 'sine-updown',
     name: 'Sine Up/Down',
     description: 'Wave with vertical motion',
