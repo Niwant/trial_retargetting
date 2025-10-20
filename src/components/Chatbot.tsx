@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Send, Plus, Trash2 } from "lucide-react";
@@ -13,6 +13,10 @@ interface ChatbotProps {
   onSend: () => void;
   onAvatarUpdate: () => void;
   selectedModel?: string;
+  onMaskControlModeChange?: (mode: MaskControlMode) => void;
+  onAvoidancePointsChange?: (points: [number, number, number, number][]) => void;
+  avoidancePointsOverride?: [number, number, number, number][]; // Use this if provided instead of local state
+  onPointsUpdate?: (points: [number, number, number, number][]) => void; // Callback when Canvas updates points
 }
 
 // API endpoints for different models
@@ -23,11 +27,20 @@ const MODEL_ENDPOINTS = {
   dancemosaic: "", // TODO: Add endpoint when available
 };
 
-type MaskControlMode = 'avoidance' | 'trajectory' | 'control_joint';
+export type MaskControlMode = 'avoidance' | 'trajectory' | 'control_joint';
 
 type EditOperation = 'prefix' | 'in-between' | 'suffix';
 
-export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, selectedModel = 'bamm' }: ChatbotProps) {
+export default function Chatbot({ 
+  onFileReceived, 
+  onSend, 
+  onAvatarUpdate, 
+  selectedModel = 'bamm',
+  onMaskControlModeChange,
+  onAvoidancePointsChange,
+  avoidancePointsOverride,
+  onPointsUpdate
+}: ChatbotProps) {
   const port = MODEL_ENDPOINTS[selectedModel as keyof typeof MODEL_ENDPOINTS] || MODEL_ENDPOINTS.bamm;
   const [textFields, setTextFields] = useState<string[]>([""]);
   const [submittedData, setSubmittedData] = useState<string[] | null>(null);
@@ -35,6 +48,21 @@ export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, select
   const [editOperation, setEditOperation] = useState<EditOperation>('in-between');
   const [maskControlMode, setMaskControlMode] = useState<MaskControlMode>('avoidance');
   const [trajectoryPath, setTrajectoryPath] = useState<{ x: number; y: number }[]>([]);
+  const [localAvoidancePoints, setLocalAvoidancePoints] = useState<[number, number, number, number][]>([
+    [0.5, 0.9508, 1.5, 1],    // [x, y, z, radius]
+    [-1.5, 0.9898, 4, 2],
+    [1.5, 0.9508, 5.5, 1],
+    [3, 0.9898, 3, 2],
+  ]);
+  
+  // Use override if provided, otherwise use local state
+  const avoidancePoints = avoidancePointsOverride || localAvoidancePoints;
+  
+  // Debug: Log avoidance points changes
+  useEffect(() => {
+    console.log('📍 Chatbot: avoidancePoints changed to:', avoidancePoints);
+    console.log('📍 Chatbot: Using override?', !!avoidancePointsOverride);
+  }, [avoidancePoints, avoidancePointsOverride]);
   
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -47,6 +75,29 @@ export default function Chatbot({ onFileReceived, onSend, onAvatarUpdate, select
   const [inBetweenTime, setInBetweenTime] = useState(0);
   const [inBetweenEndTime, setInBetweenEndTime] = useState(2);
 
+  // Notify parent when mode changes
+  const handleModeChange = (mode: MaskControlMode) => {
+    setMaskControlMode(mode);
+    onMaskControlModeChange?.(mode);
+    // Only send points if switching to avoidance mode
+    if (mode === 'avoidance') {
+      onAvoidancePointsChange?.(avoidancePoints);
+    }
+  };
+
+  // Initialize mode on mount only
+  useEffect(() => {
+    if (selectedModel === 'maskcontrol') {
+      onMaskControlModeChange?.('avoidance');
+      // Send initial points (or shared points) to Canvas
+      if (onPointsUpdate) {
+        onPointsUpdate(avoidancePoints);
+      } else {
+        onAvoidancePointsChange?.(avoidancePoints);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedModel]); // Only run when model changes
 
   const addTextField = (index: number) => {
     const newFields = [...textFields];
@@ -117,9 +168,23 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
       formData = {};
       endpoint = `${port}/maskcontrol/generate-control-joint`;
     } else {
-      // Avoidance mode
-      formData = {};
+      // Avoidance mode - send custom avoidance points
+      console.log('🚀 Chatbot: Preparing to send avoidance points:', avoidancePoints);
+      console.log('🚀 Chatbot: Number of points:', avoidancePoints.length);
+      console.log('🚀 Chatbot: Point details:');
+      avoidancePoints.forEach((pt, i) => {
+        console.log(`   Point ${i}: [X=${pt[0]}, Y=${pt[1]}, Z=${pt[2]}, Radius=${pt[3]}]`);
+      });
+      
+      formData = {
+        text_prompt: "a person walks forward",  // or pass UI text
+        motion_length: 196,
+        iter_each: 100,  // ✅ Increased from 0 to 100 for better avoidance
+        iter_last: 600,  // ✅ Increased from 100 to 600 for stronger optimization
+        avoidance_points: avoidancePoints
+      };
       endpoint = `${port}/maskcontrol/generate-avoidance`;
+      
     }
   } else {
     // Default BAMM or other model payload
@@ -133,6 +198,9 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
     };
     endpoint = `${port}/generate-motion`;
   }
+
+  console.log('🚀 Chatbot: Sending request to:', endpoint);
+  console.log('🚀 Chatbot: Request payload:', JSON.stringify(formData, null, 2));
 
   try {
     const response = await axios.post(endpoint, formData, {
@@ -311,21 +379,21 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
             <div className="flex w-full bg-gray-100 rounded-lg p-1">
               <button 
                 type="button" 
-                onClick={() => setMaskControlMode('avoidance')} 
+                onClick={() => handleModeChange('avoidance')} 
                 className={`flex-1 py-2 text-xs font-medium rounded-md transition ${maskControlMode === 'avoidance' ? 'bg-white text-blue-600 shadow' : 'text-gray-500'}`}
               >
                 Avoidance
               </button>
               <button 
                 type="button" 
-                onClick={() => setMaskControlMode('trajectory')} 
+                onClick={() => handleModeChange('trajectory')} 
                 className={`flex-1 py-2 text-xs font-medium rounded-md transition ${maskControlMode === 'trajectory' ? 'bg-white text-blue-600 shadow' : 'text-gray-500'}`}
               >
                 Trajectory
               </button>
               <button 
                 type="button" 
-                onClick={() => setMaskControlMode('control_joint')} 
+                onClick={() => handleModeChange('control_joint')} 
                 className={`flex-1 py-2 text-xs font-medium rounded-md transition ${maskControlMode === 'control_joint' ? 'bg-white text-blue-600 shadow' : 'text-gray-500'}`}
               >
                 Control Joint
@@ -334,17 +402,57 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
 
             {/* Content based on mode */}
             {maskControlMode === 'avoidance' ? (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <div className="flex items-start gap-2">
-                  <span className="text-xl">🎯</span>
-                  <div>
-                    <h4 className="font-semibold text-xs text-blue-900 mb-1">
-                      Avoidance Generation
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="bg-blue-600 rounded-lg p-2 flex-shrink-0">
+                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-bold text-sm text-blue-900 mb-1">
+                      Avoidance Mode
                     </h4>
-                    <p className="text-[10px] text-blue-700 leading-relaxed">
-                      Motion with preset avoidance constraints
+                    <p className="text-xs text-blue-700 leading-relaxed">
+                      Character will avoid red spheres in the scene
                     </p>
                   </div>
+                </div>
+                
+                {/* Instructions */}
+                <div className="bg-white/60 rounded-lg p-3 space-y-2">
+                  <div className="flex items-start gap-2">
+                    <span className="text-base flex-shrink-0">🖱️</span>
+                    <div className="text-xs text-gray-700">
+                      <span className="font-semibold">Drag:</span> Click and drag spheres to reposition
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <span className="text-base flex-shrink-0">🎯</span>
+                    <div className="text-xs text-gray-700">
+                      <span className="font-semibold">Double-click:</span> Adjust sphere radius (avoidance zone size)
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <span className="text-base flex-shrink-0">↕️</span>
+                    <div className="text-xs text-gray-700">
+                      <span className="font-semibold">Arrow icons:</span> Indicate movable spheres
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <span className="text-base flex-shrink-0">⚡</span>
+                    <div className="text-xs text-gray-700">
+                      <span className="font-semibold">Press 'G':</span> Show/hide coordinate grid
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Quick tip */}
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-2 flex items-center gap-2">
+                  <span className="text-sm">💡</span>
+                  <p className="text-[10px] text-amber-800 font-medium">
+                    Larger spheres = bigger avoidance radius
+                  </p>
                 </div>
               </div>
             ) : maskControlMode === 'control_joint' ? (

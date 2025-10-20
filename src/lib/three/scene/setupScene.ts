@@ -79,6 +79,65 @@ export function setupGround(scene: THREE.Scene) {
   plane.position.y = 0;
   plane.receiveShadow = true;
   scene.add(plane);
+  
+  // Create debug visualization group (initially hidden)
+  const debugGroup = new THREE.Group();
+  debugGroup.name = 'debugVisualization';
+  debugGroup.visible = false; // Hidden by default
+  
+  // Add coordinate grid helper for debugging avoidance points
+  // This shows the XZ plane (top-down view) that backend uses
+  const gridHelper = new THREE.GridHelper(20, 20, 0x888888, 0xcccccc);
+  gridHelper.position.y = 0.01; // Slightly above ground to avoid z-fighting
+  debugGroup.add(gridHelper);
+  
+  // Add axis helpers to show coordinate system
+  // Red = X axis (left/right), Green = Y axis (up/down), Blue = Z axis (forward/back)
+  const axesHelper = new THREE.AxesHelper(10);
+  axesHelper.position.y = 0.01;
+  debugGroup.add(axesHelper);
+  
+  // Add coordinate labels at key positions
+  const createLabel = (text: string, x: number, z: number) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.font = '24px monospace';
+    ctx.fillStyle = 'white';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, 128, 40);
+    
+    const texture = new THREE.CanvasTexture(canvas);
+    const material = new THREE.SpriteMaterial({ map: texture });
+    const sprite = new THREE.Sprite(material);
+    sprite.position.set(x, 0.5, z);
+    sprite.scale.set(1, 0.25, 1);
+    debugGroup.add(sprite);
+  };
+  
+  // Label the origin and cardinal directions
+  createLabel('(0,0)', 0, 0);
+  createLabel('X=5', 5, 0);
+  createLabel('X=-5', -5, 0);
+  createLabel('Z=5', 0, 5);
+  createLabel('Z=-5', 0, -5);
+  
+  scene.add(debugGroup);
+  
+  // Add keyboard listener to toggle debug visualization (press 'G' key)
+  const toggleDebugVisualization = (event: KeyboardEvent) => {
+    if (event.key === 'g' || event.key === 'G') {
+      debugGroup.visible = !debugGroup.visible;
+      console.log(`🎯 Debug grid ${debugGroup.visible ? 'SHOWN' : 'HIDDEN'} (Press 'G' to toggle)`);
+    }
+  };
+  
+  window.addEventListener('keydown', toggleDebugVisualization);
+  
+  console.log('💡 Press "G" key to toggle coordinate grid visualization');
 }
 
 export function setupLighting(scene: THREE.Scene) {

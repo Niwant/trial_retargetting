@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import Chatbot from "@/components/Chatbot";
+import React, { useState, useCallback, useRef, useEffect } from "react";
+import Chatbot, { MaskControlMode } from "@/components/Chatbot";
 import TimelinePanel from "@/components/workspace/TimelinePanel";
 import { ChevronDown, Check } from "lucide-react";
 
@@ -14,6 +14,9 @@ interface CanvasOverlaysProps {
   isPlaying?: boolean;
   onTogglePlay?: () => void;
   onSeek?: (time: number) => void;
+  onMaskControlModeChange?: (mode: MaskControlMode) => void;
+  onAvoidancePointsChange?: (points: [number, number, number, number][]) => void;
+  onRegisterDragCallback?: (callback: (points: [number, number, number, number][]) => void) => void;
 }
 
 type AIModel = {
@@ -61,9 +64,45 @@ export function CanvasOverlays({
   isPlaying = false,
   onTogglePlay,
   onSeek,
+  onMaskControlModeChange,
+  onAvoidancePointsChange,
+  onRegisterDragCallback,
 }: CanvasOverlaysProps) {
   const [selectedModel, setSelectedModel] = useState<AIModel>(AI_MODELS[0]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  
+  // Shared avoidance points state - single source of truth
+  // Format: [x, y, z, radius] for each point
+  const [sharedAvoidancePoints, setSharedAvoidancePoints] = useState<[number, number, number, number][]>([
+    [0.5, 0.9508, 1.5, 1],    // [x, y, z, radius]
+    [-1.5, 0.9898, 4, 2],
+    [1.5, 0.9508, 5.5, 1],
+    [3, 0.9898, 3, 2],
+  ]);
+  
+  // Handler that updates shared state and notifies Canvas (from Chatbot)
+  const handlePointsUpdate = useCallback((points: [number, number, number, number][]) => {
+    console.log('🔄 CanvasOverlays: Updating shared points from Chatbot', points);
+    setSharedAvoidancePoints(points);
+    onAvoidancePointsChange?.(points); // Notify Canvas for rendering
+  }, [onAvoidancePointsChange]);
+  
+  // Handler for when Canvas drags spheres (updates shared state)
+  const handleCanvasDrag = useCallback((points: [number, number, number, number][]) => {
+    console.log('🔄 CanvasOverlays: Updating shared points from Canvas drag', points);
+    setSharedAvoidancePoints(points);
+  }, []);
+  
+  // Register the drag callback with Canvas on mount
+  useEffect(() => {
+    onRegisterDragCallback?.(handleCanvasDrag);
+  }, [onRegisterDragCallback, handleCanvasDrag]);
+  
+  // Debug: Log whenever shared points change
+  useEffect(() => {
+    console.log('📊 CanvasOverlays: sharedAvoidancePoints updated to:', sharedAvoidancePoints);
+  }, [sharedAvoidancePoints]);
+  
   return (
     <>
       <div className="absolute top-6 left-6 z-50 flex max-w-xs flex-col gap-3">
@@ -205,6 +244,10 @@ export function CanvasOverlays({
                 onSend={onSend}
                 onAvatarUpdate={onAvatarUpdate}
                 selectedModel={selectedModel.id}
+                onMaskControlModeChange={onMaskControlModeChange}
+                onAvoidancePointsChange={onAvoidancePointsChange}
+                avoidancePointsOverride={sharedAvoidancePoints}
+                onPointsUpdate={handlePointsUpdate}
               />
             </div>
           )}

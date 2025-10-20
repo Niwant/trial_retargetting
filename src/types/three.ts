@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { MaskControlMode } from "@/components/Chatbot";
 
 export type RetargetResult = {
   mixer: THREE.AnimationMixer;
@@ -34,4 +35,7 @@ export interface CanvasProps {
     seek: (time: number) => void;
     toggle: () => void;
   }) => void;
+  maskControlMode?: MaskControlMode;
+  avoidancePoints?: [number, number, number, number][]; // [x, y, z, radius]
+  onAvoidancePointsUpdate?: (points: [number, number, number, number][]) => void;
 }
