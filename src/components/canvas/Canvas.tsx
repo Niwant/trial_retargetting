@@ -915,13 +915,19 @@ const CanvasComponent = ({
             const firstTarget = targetModels[0];
             if (firstTarget?.scene) {
               // Get the scale applied to the avatar
-              const avatarScale = firstTarget.scene.scale.x; // All dimensions scaled uniformly
-              console.log(`🎯 Scaling avoidance spheres to match avatar scale: ${avatarScale}`);
+              const avatarScale = firstTarget.scene.scale.x; // All dimensions scaled uniformly (~0.067)
               
-              // Apply same scale to avoidance sphere SIZE only (not position - positions are in world space)
+              // Avatar is scaled down to fit BVH space, but spheres are already in BVH space
+              // Apply a multiplier to make spheres visually proportional to the scaled avatar
+              const sphereScaleMultiplier = 5; // Adjust this value: higher = bigger spheres
+              const sphereScale = avatarScale * sphereScaleMultiplier;
+              
+              console.log(`🎯 Avatar scale: ${avatarScale.toFixed(3)}, Sphere scale: ${sphereScale.toFixed(3)} (×${sphereScaleMultiplier})`);
+              
+              // Apply calculated scale to avoidance sphere SIZE only (not position - positions are in world space)
               avoidanceSpheresRef.current.forEach(obj => {
                 if (obj.userData.needsScaling) {
-                  obj.scale.setScalar(avatarScale);
+                  obj.scale.setScalar(sphereScale);
                   // Don't scale position - it's already in correct world coordinates
                   delete obj.userData.needsScaling;
                 }
