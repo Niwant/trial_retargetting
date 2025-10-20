@@ -104,15 +104,14 @@ export function retargetMixamoModel(source: any, targetModel: any, characterName
   const baseScale = typeof targetScene.userData?.normalizedScale === "number" ? targetScene.userData.normalizedScale : 1;
   const scaleMultiplier = typeof targetScene.userData?.originalHeight === "number" ? targetScene.userData.originalHeight : 1;
 
-  targetModel.scene.scale.setScalar(targetModel.scene.userData.modelName == "basic.fbx" ? 1 : baseScale/30);
+  targetModel.scene.scale.setScalar(targetModel.scene.userData.modelName == "basic.fbx" ? 1 : baseScale/75);
   targetScene.updateMatrixWorld(true);
 
   const mixamoOffset = mixamoTarget?.yoffset || 0;
   const bbox = new THREE.Box3().setFromObject(targetScene);
   const groundOffset = -bbox.min.y;
   targetScene.userData.groundOffset = groundOffset;
-  targetScene.position.y = groundOffset + mixamoOffset;
-
+  targetScene.position.y += mixamoOffset;
   const mixer = new THREE.AnimationMixer(targetSkin);
   mixer.clipAction(retargetedClip).play();
 
