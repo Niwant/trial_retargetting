@@ -918,12 +918,11 @@ const CanvasComponent = ({
               const avatarScale = firstTarget.scene.scale.x; // All dimensions scaled uniformly
               console.log(`🎯 Scaling avoidance spheres to match avatar scale: ${avatarScale}`);
               
-              // Apply same scale to avoidance spheres
+              // Apply same scale to avoidance sphere SIZE only (not position - positions are in world space)
               avoidanceSpheresRef.current.forEach(obj => {
                 if (obj.userData.needsScaling) {
                   obj.scale.setScalar(avatarScale);
-                  // Also scale position to match
-                  obj.position.multiplyScalar(avatarScale);
+                  // Don't scale position - it's already in correct world coordinates
                   delete obj.userData.needsScaling;
                 }
               });
