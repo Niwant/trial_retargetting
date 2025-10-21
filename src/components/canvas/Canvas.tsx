@@ -889,7 +889,6 @@ const CanvasComponent = ({
               sphere.castShadow = true;
               sphere.receiveShadow = true;
               sphere.name = `avoidance-point-result-${index}`;
-              sphere.userData.needsScaling = true; // Mark for scaling after retargeting
               scene.add(sphere);
               avoidanceSpheresRef.current.push(sphere);
             });
@@ -909,31 +908,6 @@ const CanvasComponent = ({
             const result = retargetModel(source, targetModel, isMixamo, retargetName);
             return result;
           }).filter((result): result is RetargetResult => result !== null);
-
-          // Scale avoidance spheres to match avatar scale after retargeting
-          if (isMaskControlFile && targetModels.length > 0 && internalAvoidancePoints.length > 0) {
-            const firstTarget = targetModels[0];
-            if (firstTarget?.scene) {
-              // Get the scale applied to the avatar
-              const avatarScale = firstTarget.scene.scale.x; // All dimensions scaled uniformly (~0.067)
-              
-              // Avatar is scaled down to fit BVH space, but spheres are already in BVH space
-              // Apply a multiplier to make spheres visually proportional to the scaled avatar
-              const sphereScaleMultiplier = 2; // Adjust this value: higher = bigger spheres
-              const sphereScale = avatarScale * sphereScaleMultiplier;
-              
-              console.log(`🎯 Avatar scale: ${avatarScale.toFixed(3)}, Sphere scale: ${sphereScale.toFixed(3)} (×${sphereScaleMultiplier})`);
-              
-              // Apply calculated scale to avoidance sphere SIZE only (not position - positions are in world space)
-              avoidanceSpheresRef.current.forEach(obj => {
-                if (obj.userData.needsScaling) {
-                  obj.scale.setScalar(sphereScale);
-                  // Don't scale position - it's already in correct world coordinates
-                  delete obj.userData.needsScaling;
-                }
-              });
-            }
-          }
 
           mixers = retargetResults.map(result => result.mixer);
           animationClipsRef.current = retargetResults.map(result => result.clip);
