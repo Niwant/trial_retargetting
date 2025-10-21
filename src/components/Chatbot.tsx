@@ -62,6 +62,7 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
     const [textFields, setTextFields] = useState<string[]>([""]);
     const [maskControlMode, setMaskControlMode] = useState<MaskControlMode>("avoidance");
     const [trajectoryPath, setTrajectoryPath] = useState<{ x: number; y: number }[]>([]);
+    const [trajectoryPrompt, setTrajectoryPrompt] = useState<string>("a person walks forward");
     const [localAvoidancePoints, setLocalAvoidancePoints] = useState<
       [number, number, number, number][]
     >([
@@ -142,13 +143,24 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
           }
 
           try {
+            console.log('📍 TRAJECTORY MODE: Sending path to backend');
+            console.log('📍 Path length:', trajectoryPath.length);
+            console.log('📍 First 5 points:', trajectoryPath.slice(0, 5));
+            console.log('📍 Last 5 points:', trajectoryPath.slice(-5));
+            console.log('📍 Canvas dimensions:', { width: 280, height: 200 });
+            
+            const trajectoryPayload = {
+              path: trajectoryPath,
+              canvas_width: 280,
+              canvas_height: 200
+            };
+            
+            console.log('📦 FULL TRAJECTORY PAYLOAD:');
+            console.log(JSON.stringify(trajectoryPayload, null, 2));
+
             await axios.post(
               `${port}/maskcontrol/set-trajectory`,
-              {
-                path: trajectoryPath,
-                canvas_width: 280,
-                canvas_height: 200,
-              },
+              trajectoryPayload,
               {
                 headers: {
                   "Content-Type": "application/json",
@@ -157,7 +169,18 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
               }
             );
 
-            formData = {};
+            console.log('✅ Trajectory set successfully');
+
+            formData = {
+              text_prompt: trajectoryPrompt,  // Send user's text prompt
+              motion_length: 196,
+              iter_each: 100,
+              iter_last: 600
+            };
+            
+            console.log('📝 TRAJECTORY PROMPT:', trajectoryPrompt);
+            console.log('📦 Motion generation payload:', JSON.stringify(formData, null, 2));
+
             endpoint = `${port}/maskcontrol/generate-custom`;
           } catch (error) {
             console.error("Error setting trajectory:", error);
@@ -168,6 +191,12 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
           endpoint = `${port}/maskcontrol/generate-control-joint`;
         } else {
           console.log("🚀 Chatbot: Preparing to send avoidance points:", avoidancePoints);
+          console.log("🚀 Chatbot: Number of points:", avoidancePoints.length);
+          console.log("🚀 Chatbot: Point details:");
+          avoidancePoints.forEach((pt, i) => {
+            console.log(`   Point ${i}: [X=${pt[0]}, Y=${pt[1]}, Z=${pt[2]}, Radius=${pt[3]}]`);
+          });
+          
           formData = {
             text_prompt: "a person walks forward",
             motion_length: 196,
@@ -176,6 +205,9 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
             avoidance_points: avoidancePoints,
           };
           endpoint = `${port}/maskcontrol/generate-avoidance`;
+          
+          console.log('📦 FULL PAYLOAD BEING SENT TO BACKEND:');
+          console.log(JSON.stringify(formData, null, 2));
         }
       } else {
         formData = {
@@ -430,11 +462,31 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-2">
-                  <div className="text-[10px] text-gray-600 mb-1">
-                    Draw the path for the character to follow:
+                <div className="flex flex-col gap-3">
+                  {/* Text Prompt Input */}
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <label className="block text-xs font-semibold text-blue-900 mb-2">
+                      Motion Description
+                    </label>
+                    <input
+                      type="text"
+                      value={trajectoryPrompt}
+                      onChange={(e) => setTrajectoryPrompt(e.target.value)}
+                      placeholder="e.g., a person walks forward, turns left, walks in a curve..."
+                      className="w-full px-3 py-2 text-xs border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    />
+                    <p className="text-[10px] text-blue-700 mt-1.5">
+                      💡 Describe the motion that matches your drawn path
+                    </p>
                   </div>
-                  <TrajectoryCanvas onPathComplete={setTrajectoryPath} />
+                  
+                  {/* Trajectory Canvas */}
+                  <div>
+                    <div className="text-[10px] text-gray-600 mb-1">
+                      Draw the path for the character to follow:
+                    </div>
+                    <TrajectoryCanvas onPathComplete={setTrajectoryPath} />
+                  </div>
                 </div>
               )}
             </div>

@@ -83,6 +83,23 @@ const CanvasComponent = ({
     console.log('✅ Canvas: Ref is now:', internalAvoidancePointsRef.current);
   }, [internalAvoidancePoints]);
 
+  // Zoom out camera when avoidance mode is activated
+  useEffect(() => {
+    if (internalMaskControlMode === 'avoidance' && cameraRef.current && controlsRef.current) {
+      const camera = cameraRef.current;
+      const controls = controlsRef.current;
+      
+      // Zoom out to get a better view of all avoidance points
+      // Position: centered on X, elevated view, pulled back to see full depth
+      camera.position.set(0, 10, 18);
+      // Target: center of the avoidance point area
+      controls.target.set(0, 1, 6.5);
+      controls.update();
+      
+      console.log('📷 Camera zoomed out for avoidance mode view');
+    }
+  }, [internalMaskControlMode]);
+
   const modelsRef = useRef<THREE.Object3D[]>([]);
   const modelMetadataRef = useRef<ModelMetadata[]>([]);
   const skeletonHelpersRef = useRef<THREE.Object3D[]>([]);
@@ -876,7 +893,10 @@ const CanvasComponent = ({
             console.log('🎯 Adding MaskControl avoidance point markers from state:', internalAvoidancePoints);
             internalAvoidancePoints.forEach((point, index) => {
               const radius = point[3] || 1; // Use actual radius from the point
-              const geometry = new THREE.SphereGeometry(radius, 32, 32);
+              // Visual scale: show spheres smaller than actual avoidance radius for safety margin
+              const visualScale = 0.85; // Spheres display at 85% of actual radius
+              const visualRadius = radius * visualScale;
+              const geometry = new THREE.SphereGeometry(visualRadius, 32, 32);
               const material = new THREE.MeshStandardMaterial({ 
                 color: 0xff0000, // Red color
                 emissive: 0xff0000,
@@ -889,7 +909,7 @@ const CanvasComponent = ({
               sphere.castShadow = true;
               sphere.receiveShadow = true;
               sphere.name = `avoidance-point-result-${index}`;
-              sphere.userData.needsScaling = true; // Mark for scaling after retargeting
+              sphere.userData.actualRadius = radius; // Store full radius for reference
               scene.add(sphere);
               avoidanceSpheresRef.current.push(sphere);
             });
@@ -909,31 +929,6 @@ const CanvasComponent = ({
             const result = retargetModel(source, targetModel, isMixamo, retargetName);
             return result;
           }).filter((result): result is RetargetResult => result !== null);
-
-          // Scale avoidance spheres to match avatar scale after retargeting
-          if (isMaskControlFile && targetModels.length > 0 && internalAvoidancePoints.length > 0) {
-            const firstTarget = targetModels[0];
-            if (firstTarget?.scene) {
-              // Get the scale applied to the avatar
-              const avatarScale = firstTarget.scene.scale.x; // All dimensions scaled uniformly (~0.067)
-              
-              // Avatar is scaled down to fit BVH space, but spheres are already in BVH space
-              // Apply a multiplier to make spheres visually proportional to the scaled avatar
-              const sphereScaleMultiplier = 7; // Adjust this value: higher = bigger spheres
-              const sphereScale = avatarScale * sphereScaleMultiplier;
-              
-              console.log(`🎯 Avatar scale: ${avatarScale.toFixed(3)}, Sphere scale: ${sphereScale.toFixed(3)} (×${sphereScaleMultiplier})`);
-              
-              // Apply calculated scale to avoidance sphere SIZE only (not position - positions are in world space)
-              avoidanceSpheresRef.current.forEach(obj => {
-                if (obj.userData.needsScaling) {
-                  obj.scale.setScalar(sphereScale);
-                  // Don't scale position - it's already in correct world coordinates
-                  delete obj.userData.needsScaling;
-                }
-              });
-            }
-          }
 
           mixers = retargetResults.map(result => result.mixer);
           animationClipsRef.current = retargetResults.map(result => result.clip);
@@ -1242,6 +1237,10 @@ const CanvasComponent = ({
         const radius = point[3] || 1; // Use radius from point[3], default to 1
         const shapeType = pointShapes[index] || 'sphere';
         
+        // Visual scale: show spheres smaller than actual avoidance radius for safety margin
+        const visualScale = 0.85; // Spheres display at 85% of actual radius (adjust 0.8-0.95)
+        const visualRadius = radius * visualScale;
+        
         // Different colors for different shapes for better distinction
         const shapeColors: Record<ShapeType, number> = {
           sphere: 0xff0000,  // Red
@@ -1254,9 +1253,9 @@ const CanvasComponent = ({
         
         // Create car model for cylinder type, regular geometry for others
         if (shapeType === 'cylinder') {
-          shapeObject = createCarModel(radius, shapeColors[shapeType]);
+          shapeObject = createCarModel(visualRadius, shapeColors[shapeType]);
         } else {
-          const geometry = createShapeGeometry(shapeType, radius);
+          const geometry = createShapeGeometry(shapeType, visualRadius);
           const material = new THREE.MeshStandardMaterial({ 
             color: shapeColors[shapeType],
             emissive: shapeColors[shapeType],
@@ -1389,8 +1388,9 @@ const CanvasComponent = ({
         scene.add(label);
         avoidanceSpheresRef.current.push(label as any);
         
-        console.log(`  ✓ Created sphere ${index} at position [X=${point[0]}, Y=${point[1]}, Z=${point[2]}] with radius ${radius}`);
-        console.log(`     📊 Backend will receive: [${point[0]}, ${point[1]}, ${point[2]}, ${radius}]`);
+        console.log(`  ✓ Created sphere ${index} at position [X=${point[0]}, Y=${point[1]}, Z=${point[2]}]`);
+        console.log(`     🎨 Visual radius: ${visualRadius.toFixed(2)} (${(visualScale * 100).toFixed(0)}% of actual)`);
+        console.log(`     📊 Backend will receive: [${point[0]}, ${point[1]}, ${point[2]}, ${radius}] (full radius)`);
       });
       
       console.log(`🎯 Total spheres created: ${avoidanceSpheresRef.current.length}`);
