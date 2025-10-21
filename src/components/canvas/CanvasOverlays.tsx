@@ -74,6 +74,7 @@ export function CanvasOverlays({
   // Shared avoidance points state - single source of truth
   // Format: [x, y, z, radius] for each point
   const [sharedAvoidancePoints, setSharedAvoidancePoints] = useState<[number, number, number, number][]>([
+    // TEMPORARY: Using original working positions for testing
     [0.5, 0.9508, 1.5, 1],    // [x, y, z, radius]
     [-1.5, 0.9898, 4, 2],
     [1.5, 0.9508, 5.5, 1],

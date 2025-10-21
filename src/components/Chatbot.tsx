@@ -49,10 +49,16 @@ export default function Chatbot({
   const [maskControlMode, setMaskControlMode] = useState<MaskControlMode>('avoidance');
   const [trajectoryPath, setTrajectoryPath] = useState<{ x: number; y: number }[]>([]);
   const [localAvoidancePoints, setLocalAvoidancePoints] = useState<[number, number, number, number][]>([
+    // TEMPORARY: Using original working positions for testing
     [0.5, 0.9508, 1.5, 1],    // [x, y, z, radius]
     [-1.5, 0.9898, 4, 2],
     [1.5, 0.9508, 5.5, 1],
     [3, 0.9898, 3, 2],
+    // NEW positions (currently disabled for testing):
+    // [-3, 0.9508, 2, 1],      // far left, near
+    // [-1, 0.9898, 5, 2],      // left-center, mid
+    // [1, 0.9508, 8, 1],       // right-center, far
+    // [3, 0.9898, 11, 2],      // far right, very far
   ]);
   
   // Use override if provided, otherwise use local state
@@ -184,6 +190,9 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
         avoidance_points: avoidancePoints
       };
       endpoint = `${port}/maskcontrol/generate-avoidance`;
+      
+      console.log('📦 FULL PAYLOAD BEING SENT TO BACKEND:');
+      console.log(JSON.stringify(formData, null, 2));
       
     }
   } else {
