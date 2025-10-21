@@ -48,6 +48,7 @@ export default function Chatbot({
   const [editOperation, setEditOperation] = useState<EditOperation>('in-between');
   const [maskControlMode, setMaskControlMode] = useState<MaskControlMode>('avoidance');
   const [trajectoryPath, setTrajectoryPath] = useState<{ x: number; y: number }[]>([]);
+  const [trajectoryPrompt, setTrajectoryPrompt] = useState<string>("a person walks forward");
   const [localAvoidancePoints, setLocalAvoidancePoints] = useState<[number, number, number, number][]>([
     // TEMPORARY: Using original working positions for testing
     [0.5, 0.9508, 1.5, 1],    // [x, y, z, radius]
@@ -152,21 +153,43 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
       }
       
       try {
-        await axios.post(`${port}/maskcontrol/set-trajectory`, {
+        console.log('📍 TRAJECTORY MODE: Sending path to backend');
+        console.log('📍 Path length:', trajectoryPath.length);
+        console.log('📍 First 5 points:', trajectoryPath.slice(0, 5));
+        console.log('📍 Last 5 points:', trajectoryPath.slice(-5));
+        console.log('📍 Canvas dimensions:', { width: 280, height: 200 });
+        
+        const trajectoryPayload = {
           path: trajectoryPath,
           canvas_width: 280,
           canvas_height: 200
-        }, {
+        };
+        
+        console.log('📦 FULL TRAJECTORY PAYLOAD:');
+        console.log(JSON.stringify(trajectoryPayload, null, 2));
+        
+        await axios.post(`${port}/maskcontrol/set-trajectory`, trajectoryPayload, {
           headers: {
             'Content-Type': 'application/json',
             'ngrok-skip-browser-warning': 'true',
           }
         });
         
-        formData = {};
+        console.log('✅ Trajectory set successfully');
+        
+        formData = {
+          text_prompt: trajectoryPrompt,  // Send user's text prompt
+          motion_length: 196,
+          iter_each: 0,
+          iter_last: 100
+        };
+        
+        console.log('📝 TRAJECTORY PROMPT:', trajectoryPrompt);
+        console.log('📦 Motion generation payload:', JSON.stringify(formData, null, 2));
+        
         endpoint = `${port}/maskcontrol/generate-custom`;
       } catch (error) {
-        console.error("Error setting trajectory:", error);
+        console.error("❌ Error setting trajectory:", error);
         return;
       }
     } else if (maskControlMode === 'control_joint') {
@@ -479,11 +502,31 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
-                <div className="text-[10px] text-gray-600 mb-1">
-                  Draw the path for the character to follow:
+              <div className="flex flex-col gap-3">
+                {/* Text Prompt Input */}
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <label className="block text-xs font-semibold text-blue-900 mb-2">
+                    Motion Description
+                  </label>
+                  <input
+                    type="text"
+                    value={trajectoryPrompt}
+                    onChange={(e) => setTrajectoryPrompt(e.target.value)}
+                    placeholder="e.g., a person walks forward, turns left, walks in a curve..."
+                    className="w-full px-3 py-2 text-xs border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  />
+                  <p className="text-[10px] text-blue-700 mt-1.5">
+                    💡 Describe the motion that matches your drawn path
+                  </p>
                 </div>
-                <TrajectoryCanvas onPathComplete={setTrajectoryPath} />
+                
+                {/* Trajectory Canvas */}
+                <div>
+                  <div className="text-[10px] text-gray-600 mb-1">
+                    Draw the path for the character to follow:
+                  </div>
+                  <TrajectoryCanvas onPathComplete={setTrajectoryPath} />
+                </div>
               </div>
             )}
           </div>
