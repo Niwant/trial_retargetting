@@ -1,7 +1,9 @@
-import React, { useState, useCallback, useRef, useEffect } from "react";
-import Chatbot, { MaskControlMode } from "@/components/Chatbot";
+import React, { useState, useCallback, useEffect, useRef } from "react";
+import Chatbot, { MaskControlMode, EditOperation, ChatbotHandles } from "@/components/Chatbot";
 import TimelinePanel from "@/components/workspace/TimelinePanel";
 import { ChevronDown, Check } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 interface CanvasOverlaysProps {
   loadingCharacters: boolean;
@@ -68,8 +70,26 @@ export function CanvasOverlays({
   onAvoidancePointsChange,
   onRegisterDragCallback,
 }: CanvasOverlaysProps) {
+  const chatbotRef = useRef<ChatbotHandles | null>(null);
+  const [currentFileName, setCurrentFileName] = useState<string | null>(null);
   const [selectedModel, setSelectedModel] = useState<AIModel>(AI_MODELS[0]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [activeOperation, setActiveOperation] = useState<EditOperation | null>(null);
+  const operationButtons: { id: EditOperation; label: string }[] = [
+    { id: "prefix", label: "Prefix" },
+    { id: "in-between", label: "In-between" },
+    { id: "suffix", label: "Suffix" },
+  ];
+  const [prefixPrompt, setPrefixPrompt] = useState("");
+  const [prefixDuration, setPrefixDuration] = useState(2);
+  const [suffixPrompt, setSuffixPrompt] = useState("");
+  const [suffixDuration, setSuffixDuration] = useState(2);
+  const [inBetweenPrompt, setInBetweenPrompt] = useState("");
+  const [inBetweenStart, setInBetweenStart] = useState(0);
+  const [inBetweenEnd, setInBetweenEnd] = useState(2);
+  const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+  const editTabsRef = useRef<HTMLDivElement | null>(null);
+  const editPanelRef = useRef<HTMLDivElement | null>(null);
   
   // Shared avoidance points state - single source of truth
   // Format: [x, y, z, radius] for each point
@@ -103,9 +123,227 @@ export function CanvasOverlays({
   useEffect(() => {
     console.log('📊 CanvasOverlays: sharedAvoidancePoints updated to:', sharedAvoidancePoints);
   }, [sharedAvoidancePoints]);
+
+  useEffect(() => {
+    if (selectedModel.id === "maskcontrol") {
+      setActiveOperation(null);
+    }
+  }, [selectedModel]);
+
+  const hasMotionFile = Boolean(currentFileName);
+
+  useEffect(() => {
+    if (!hasMotionFile) {
+      setActiveOperation(null);
+    }
+  }, [hasMotionFile]);
+
+  useEffect(() => {
+    if (!activeOperation) {
+      return;
+    }
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const tabsEl = editTabsRef.current;
+      const panelEl = editPanelRef.current;
+      const target = event.target as Node | null;
+
+      if (!target) return;
+
+      if (tabsEl?.contains(target) || panelEl?.contains(target)) {
+        return;
+      }
+
+      setActiveOperation(null);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+    };
+  }, [activeOperation]);
+
+  const canSubmitEdit = (() => {
+    if (!activeOperation) return false;
+    switch (activeOperation) {
+      case "prefix":
+        return prefixPrompt.trim().length > 0 && prefixDuration > 0;
+      case "suffix":
+        return suffixPrompt.trim().length > 0 && suffixDuration > 0;
+      case "in-between":
+        return (
+          inBetweenPrompt.trim().length > 0 &&
+          inBetweenEnd > inBetweenStart &&
+          inBetweenEnd > 0
+        );
+      default:
+        return false;
+    }
+  })();
+
+  const handleEditSubmit = async () => {
+    if (!activeOperation || !chatbotRef.current) {
+      return;
+    }
+    if (!hasMotionFile) {
+      console.warn("No motion file available for editing. Generate or upload a motion first.");
+      return;
+    }
+    setIsSubmittingEdit(true);
+    try {
+      if (activeOperation === "prefix") {
+        await chatbotRef.current.submitEditOperation({
+          operation: "prefix",
+          prompt: prefixPrompt,
+          duration: prefixDuration,
+        });
+        setPrefixPrompt("");
+      } else if (activeOperation === "suffix") {
+        await chatbotRef.current.submitEditOperation({
+          operation: "suffix",
+          prompt: suffixPrompt,
+          duration: suffixDuration,
+        });
+        setSuffixPrompt("");
+      } else if (activeOperation === "in-between") {
+        await chatbotRef.current.submitEditOperation({
+          operation: "in-between",
+          prompt: inBetweenPrompt,
+          startTime: inBetweenStart,
+          endTime: inBetweenEnd,
+        });
+        setInBetweenPrompt("");
+      }
+    } catch (error) {
+      console.error("Failed to submit edit operation:", error);
+    } finally {
+      setIsSubmittingEdit(false);
+    }
+  };
   
   return (
     <>
+      {selectedModel.id !== "maskcontrol" && hasMotionFile && (
+        <div className="absolute top-6 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-3">
+          <div
+            ref={editTabsRef}
+            className="flex rounded-full border border-slate-200 bg-white/90 shadow-sm backdrop-blur"
+          >
+            {operationButtons.map(({ id, label }) => {
+              const isActive = activeOperation === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveOperation((prev) => (prev === id ? null : id))}
+                  className={`px-3 py-1.5 text-xs font-medium transition first:rounded-l-full last:rounded-r-full ${
+                    isActive ? "bg-blue-600 text-white shadow" : "text-slate-500 hover:text-slate-700"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {activeOperation && (
+            <div
+              ref={editPanelRef}
+              className="w-full max-w-[360px] rounded-xl border border-slate-200 bg-white/95 px-4 py-4 shadow-sm backdrop-blur"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-semibold text-slate-800 capitalize">{activeOperation}</h4>
+                <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                  Motion Edit
+                </span>
+              </div>
+
+              {activeOperation === "prefix" && (
+                <div className="flex flex-col gap-2">
+                  <Input
+                    value={prefixPrompt}
+                    onChange={(e) => setPrefixPrompt(e.target.value)}
+                    placeholder="Describe prefix motion"
+                    className="bg-white/90"
+                  />
+                  <Input
+                    type="number"
+                    value={prefixDuration}
+                    min={0.1}
+                    step={0.1}
+                    onChange={(e) => setPrefixDuration(parseFloat(e.target.value) || 0)}
+                    placeholder="Duration (s)"
+                    className="bg-white/90"
+                  />
+                </div>
+              )}
+
+              {activeOperation === "suffix" && (
+                <div className="flex flex-col gap-2">
+                  <Input
+                    value={suffixPrompt}
+                    onChange={(e) => setSuffixPrompt(e.target.value)}
+                    placeholder="Describe suffix motion"
+                    className="bg-white/90"
+                  />
+                  <Input
+                    type="number"
+                    value={suffixDuration}
+                    min={0.1}
+                    step={0.1}
+                    onChange={(e) => setSuffixDuration(parseFloat(e.target.value) || 0)}
+                    placeholder="Duration (s)"
+                    className="bg-white/90"
+                  />
+                </div>
+              )}
+
+              {activeOperation === "in-between" && (
+                <div className="flex flex-col gap-2">
+                  <Input
+                    value={inBetweenPrompt}
+                    onChange={(e) => setInBetweenPrompt(e.target.value)}
+                    placeholder="Describe in-between motion"
+                    className="bg-white/90"
+                  />
+                  <div className="flex gap-2">
+                    <Input
+                      type="number"
+                      value={inBetweenStart}
+                      min={0}
+                      step={0.1}
+                      onChange={(e) => setInBetweenStart(parseFloat(e.target.value) || 0)}
+                      placeholder="Start time (s)"
+                      className="bg-white/90"
+                    />
+                    <Input
+                      type="number"
+                      value={inBetweenEnd}
+                      min={0.1}
+                      step={0.1}
+                      onChange={(e) => setInBetweenEnd(parseFloat(e.target.value) || 0)}
+                      placeholder="End time (s)"
+                      className="bg-white/90"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-3 flex justify-end">
+                <Button
+                  type="button"
+                  onClick={handleEditSubmit}
+                  disabled={!canSubmitEdit || !hasMotionFile || isSubmittingEdit}
+                  className="bg-blue-600 text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSubmittingEdit ? "Applying..." : "Apply"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="absolute top-6 left-6 z-50 flex max-w-xs flex-col gap-3">
         {loadingCharacters && (
           <div className="rounded-xl border border-slate-200 bg-white/90 px-4 py-2 text-sm text-slate-600 shadow-sm backdrop-blur">
@@ -241,6 +479,7 @@ export function CanvasOverlays({
           {onFileReceived && onSend && onAvatarUpdate && (
             <div className="px-4 py-4 flex-1 min-h-0 flex flex-col overflow-hidden">
               <Chatbot
+                ref={chatbotRef}
                 onFileReceived={onFileReceived}
                 onSend={onSend}
                 onAvatarUpdate={onAvatarUpdate}
@@ -249,6 +488,7 @@ export function CanvasOverlays({
                 onAvoidancePointsChange={onAvoidancePointsChange}
                 avoidancePointsOverride={sharedAvoidancePoints}
                 onPointsUpdate={handlePointsUpdate}
+                onFileNameChange={setCurrentFileName}
               />
             </div>
           )}
