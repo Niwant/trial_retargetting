@@ -919,7 +919,7 @@ const CanvasComponent = ({
               
               // Avatar is scaled down to fit BVH space, but spheres are already in BVH space
               // Apply a multiplier to make spheres visually proportional to the scaled avatar
-              const sphereScaleMultiplier = 7; // Adjust this value: higher = bigger spheres
+              const sphereScaleMultiplier = 2; // Adjust this value: higher = bigger spheres
               const sphereScale = avatarScale * sphereScaleMultiplier;
               
               console.log(`🎯 Avatar scale: ${avatarScale.toFixed(3)}, Sphere scale: ${sphereScale.toFixed(3)} (×${sphereScaleMultiplier})`);
