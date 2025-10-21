@@ -180,8 +180,8 @@ const handleInitialSubmit = async (e: React.FormEvent) => {
         formData = {
           text_prompt: trajectoryPrompt,  // Send user's text prompt
           motion_length: 196,
-          iter_each: 0,
-          iter_last: 100
+          iter_each: 100,
+          iter_last: 600
         };
         
         console.log('📝 TRAJECTORY PROMPT:', trajectoryPrompt);
