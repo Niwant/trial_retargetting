@@ -13,7 +13,7 @@ import { parseAssetReference } from "@/lib/assetReference";
 import { CanvasProps, RetargetResult, ModelMetadata } from "@/types/three";
 import { remapClipBoneBindings } from "@/lib/three/retargeting/retargetHelpers";
 import { normalizeCharacterScale } from "@/lib/three/utils/scaleNormalization";
-import { getCharacterPosition, updateCameraForMultipleCharacters } from "@/lib/three/utils/characterPositioning";
+import { getCharacterPosition, updateCameraForMultipleCharacters, zoomOutCamera } from "@/lib/three/utils/characterPositioning";
 import { getSource } from "@/lib/three/loaders/bvhLoader";
 import { retargetModel } from "@/lib/three/retargeting";
 import { setupSkyAndClouds, setupGround, setupLighting } from "@/lib/three/scene/setupScene";
@@ -946,6 +946,12 @@ const CanvasComponent = ({
           if (audioEnabled && audioPath) {
             audioRef.current = new Audio(audioPath);
             audioRef.current.load();
+          }
+
+          if (modelsRef.current.length > 0) {
+            requestAnimationFrame(() => {
+              zoomOutCamera(camera, controls, 1.3);
+            });
           }
         } catch (error) {
           console.error("Failed to load BVH file:", error);

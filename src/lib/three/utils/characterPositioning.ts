@@ -19,38 +19,29 @@ export function updateCameraForMultipleCharacters(camera: THREE.PerspectiveCamer
   controls.update();
 }
 
-export function fitCameraToCharacters(camera: THREE.PerspectiveCamera, controls: OrbitControls, characters: THREE.Object3D[]) {
-  if (!characters || characters.length === 0) {
+export function zoomOutCamera(camera: THREE.PerspectiveCamera, controls: OrbitControls, multiplier: number = 25) {
+  if (!camera || !controls || typeof multiplier !== "number" || multiplier <= 1) {
     return;
   }
 
-  const bounds = new THREE.Box3();
-  characters.forEach(character => {
-    bounds.expandByObject(character);
-  });
+  const target = controls.target.clone();
+  const offset = new THREE.Vector3().subVectors(camera.position, target);
 
-  if (!Number.isFinite(bounds.min.y) || !Number.isFinite(bounds.max.y)) {
-    return;
+  if (offset.lengthSq() === 0) {
+    offset.set(0, 0, 1);
   }
 
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  bounds.getSize(size);
-  bounds.getCenter(center);
+  const newOffset = offset.multiplyScalar(2.7);
+  const maxDistance = (controls as any).maxDistance;
+  if (typeof maxDistance === "number" && maxDistance > 0 && newOffset.length() > maxDistance) {
+    newOffset.setLength(maxDistance);
+  }
 
-  const verticalFieldOfView = THREE.MathUtils.degToRad(camera.fov);
-  const horizontalFieldOfView = 2 * Math.atan(Math.tan(verticalFieldOfView / 2) * camera.aspect);
+  const minDistance = (controls as any).minDistance;
+  if (typeof minDistance === "number" && minDistance > 0 && newOffset.length() < minDistance) {
+    newOffset.setLength(minDistance);
+  }
 
-  const halfHeight = size.y ;
-  const halfHorizontalSpan = Math.max(size.x, size.z) * 0.5;
-
-  const distanceForHeight = halfHeight / Math.tan(verticalFieldOfView / 2);
-  const distanceForWidth = halfHorizontalSpan / Math.tan(horizontalFieldOfView / 2);
-
-  const distance = Math.max(distanceForHeight, distanceForWidth) * 1.35 + 0.5;
-  const targetY = bounds.min.y + halfHeight;
-
-  camera.position.set(center.x * 50, targetY * 3.5, center.z + distance * 20);
-  controls.target.set(center.x * 50, targetY * 3.5, center.z * 20);
+  camera.position.copy(target).add(newOffset);
   controls.update();
 }
