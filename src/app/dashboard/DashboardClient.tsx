@@ -26,7 +26,8 @@ export default function Home() {
   const [multiCharacterMode, setMultiCharacterMode] = useState(false)
   const [selectedAvatars, setSelectedAvatars] = useState<string[]>(["/mixamo/amy.fbx"])
   const [activePanel, setActivePanel] = useState("avatars")
-  
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+
   // 🆕 NEW: Play controls state (copied from Canvas)
   const [progress, setProgress] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -399,49 +400,49 @@ export default function Home() {
     }
   }
 
+  const handlePanelSelect = (panel: string) => {
+    setActivePanel(panel)
+    if (isSidebarCollapsed) {
+      setIsSidebarCollapsed(false)
+    }
+  }
+
   return (
     <CharacterControlsProvider>
-      <div className="flex h-screen bg-slate-100 text-slate-900">
-        <SidebarNav activePanel={activePanel} onSelect={setActivePanel} />
-        <div className="flex flex-1 overflow-hidden">
-          <aside className="w-80 flex-shrink-0 border-r border-slate-200 bg-slate-50/80 backdrop-blur">
-            {renderSidebarPanel()}
-          </aside>
-          <div className="flex flex-1 flex-col overflow-hidden">
-            <div className="flex flex-1 overflow-hidden bg-slate-100/40">
-              <div className="relative flex-1 bg-slate-950">
-                {loading && (
-                  <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-slate-950/60 backdrop-blur-sm">
-                    <Loader2 className="h-9 w-9 animate-spin text-white" />
-                    <p className="text-sm font-medium text-slate-100">Generating motion…</p>
-                  </div>
-                )}
-                <Canvas 
-                  bvhFile={bvhFile} 
-                  trigger={trigger}
-                  selectedCharacters={selectedAvatars}
-                  onProgressChange={setProgress}
-                  onDurationChange={setDuration}
-                  onTrimRangeChange={setTrimRange}
-                  multiCharacterMode={multiCharacterMode}
-                  onMultiCharacterModeChange={setMultiCharacterMode}
-                  onFileReceived={handleFileReceived}
-                  onSend={handleSend}
-                  onAvatarUpdate={handleAvatarUpdate}
-                  onExportHandlersReady={setExportHandlers}
-                  onPlaybackHandlersReady={setPlaybackHandlers}
-                  onPlayStateChange={setIsPlaying}
-                />
-                {/* <div className="pointer-events-auto absolute right-6 top-6 z-30 max-w-xs">
-                  <Chatbot
-                    onFileReceived={handleFileReceived}
-                    onSend={handleSend}
-                    onAvatarUpdate={handleAvatarUpdate}
-                  />
-                </div> */}
-              </div>
+      <div className="relative h-screen w-full bg-slate-950 text-slate-900">
+        <div className="relative h-full w-full">
+          {loading && (
+            <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-slate-950/60 backdrop-blur-sm">
+              <Loader2 className="h-9 w-9 animate-spin text-white" />
+              <p className="text-sm font-medium text-slate-100">Generating motion…</p>
             </div>
-          </div>
+          )}
+          <Canvas 
+            bvhFile={bvhFile} 
+            trigger={trigger}
+            selectedCharacters={selectedAvatars}
+            onProgressChange={setProgress}
+            onDurationChange={setDuration}
+            onTrimRangeChange={setTrimRange}
+            multiCharacterMode={multiCharacterMode}
+            onMultiCharacterModeChange={setMultiCharacterMode}
+            onFileReceived={handleFileReceived}
+            onSend={handleSend}
+            onAvatarUpdate={handleAvatarUpdate}
+            onExportHandlersReady={setExportHandlers}
+            onPlaybackHandlersReady={setPlaybackHandlers}
+            onPlayStateChange={setIsPlaying}
+          />
+        </div>
+
+        <div className="pointer-events-none absolute inset-0 z-50">
+          <SidebarNav
+            activePanel={activePanel}
+            onSelect={handlePanelSelect}
+            collapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+            panelContent={renderSidebarPanel()}
+          />
         </div>
       </div>
     </CharacterControlsProvider>
