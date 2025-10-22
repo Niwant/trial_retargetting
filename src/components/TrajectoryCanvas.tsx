@@ -148,58 +148,6 @@ export default function TrajectoryCanvas({ onPathComplete }: TrajectoryCanvasPro
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Preset Trajectories Button */}
-      <div className="relative">
-        <Button
-          type="button"
-          onClick={() => setShowPresets(!showPresets)}
-          variant="outline"
-          size="sm"
-          className="w-full h-8 text-xs"
-        >
-          <Sparkles className="w-3 h-3 mr-1" />
-          {selectedPreset 
-            ? `Preset: ${TRAJECTORY_PRESETS.find(p => p.id === selectedPreset)?.name}`
-            : 'Choose Preset Path'}
-        </Button>
-        
-        {/* Preset Dropdown */}
-        {showPresets && (
-          <>
-            <div 
-              className="fixed inset-0 z-10" 
-              onClick={() => setShowPresets(false)}
-            />
-            <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-64 overflow-y-auto">
-              {TRAJECTORY_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => handlePresetSelect(preset.id)}
-                  className={`w-full px-3 py-2 flex items-start gap-2 hover:bg-blue-50 transition-colors text-left ${
-                    selectedPreset === preset.id ? 'bg-blue-50' : ''
-                  }`}
-                >
-                  <span className="text-lg flex-shrink-0">{preset.icon}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-medium text-slate-800">
-                      {preset.name}
-                    </div>
-                    <div className="text-[10px] text-slate-500">
-                      {preset.description}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="text-[10px] text-center text-gray-500">
-        or draw your own path below
-      </div>
-
       {/* Canvas */}
       <div className="relative">
         <canvas
@@ -228,7 +176,7 @@ export default function TrajectoryCanvas({ onPathComplete }: TrajectoryCanvasPro
             ? selectedPreset 
               ? `Preset: ${TRAJECTORY_PRESETS.find(p => p.id === selectedPreset)?.name} (${path.length} points)`
               : `Custom (${path.length} points)`
-            : "Start drawing or choose a preset..."}
+            : "Draw your path or choose a preset below"}
         </span>
         <Button
           type="button"
@@ -241,6 +189,54 @@ export default function TrajectoryCanvas({ onPathComplete }: TrajectoryCanvasPro
           <RotateCcw className="w-3 h-3 mr-1" />
           Clear
         </Button>
+      </div>
+
+      {/* Preset Trajectories Button - Moved to bottom */}
+      <div className="relative">
+        <Button
+          type="button"
+          onClick={() => setShowPresets(!showPresets)}
+          variant="outline"
+          size="sm"
+          className="w-full h-9 text-xs bg-gradient-to-r from-purple-50 to-blue-50 border-purple-200 hover:from-purple-100 hover:to-blue-100"
+        >
+          <Sparkles className="w-4 h-4 mr-2" />
+          {selectedPreset 
+            ? `Using: ${TRAJECTORY_PRESETS.find(p => p.id === selectedPreset)?.name}`
+            : 'Choose Preset Path'}
+        </Button>
+        
+        {/* Preset Dropdown - Opens upward */}
+        {showPresets && (
+          <>
+            <div 
+              className="fixed inset-0 z-10" 
+              onClick={() => setShowPresets(false)}
+            />
+            <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border border-slate-200 rounded-lg shadow-lg z-20 max-h-64 overflow-y-auto">
+              {TRAJECTORY_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handlePresetSelect(preset.id)}
+                  className={`w-full px-3 py-2 flex items-start gap-2 hover:bg-blue-50 transition-colors text-left ${
+                    selectedPreset === preset.id ? 'bg-blue-50' : ''
+                  }`}
+                >
+                  <span className="text-lg flex-shrink-0">{preset.icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-medium text-slate-800">
+                      {preset.name}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      {preset.description}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

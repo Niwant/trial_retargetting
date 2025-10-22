@@ -339,9 +339,10 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
           e.preventDefault();
           await handleInitialSubmit();
         }}
-        className="w-full h-full bg-transparent flex flex-col gap-2 justify-between"
+        className="w-full h-full bg-transparent flex flex-col gap-2"
       >
-        <div className="flex flex-col gap-2">
+        {/* Header - Always visible */}
+        <div className="flex flex-col gap-2 flex-shrink-0">
           <div className="flex items-center gap-2">
             <span className="text-xl">🎬</span>
             <span className="font-bold text-lg text-gray-800">
@@ -359,41 +360,47 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
           </span>
         </div>
 
-        <div className="flex flex-col gap-2 flex-1 min-h-0 justify-center overflow-y-auto">
+        {/* MaskControl Mode Tabs - Always visible for MaskControl */}
+        {selectedModel === "maskcontrol" && (
+          <div className="flex-shrink-0">
+            <div className="flex w-full bg-gray-100 rounded-lg p-1">
+              <button
+                type="button"
+                onClick={() => handleModeChange("avoidance")}
+                className={`flex-1 py-2 text-xs font-medium rounded-md transition ${
+                  maskControlMode === "avoidance" ? "bg-white text-blue-600 shadow" : "text-gray-500"
+                }`}
+              >
+                Avoidance
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeChange("trajectory")}
+                className={`flex-1 py-2 text-xs font-medium rounded-md transition ${
+                  maskControlMode === "trajectory" ? "bg-white text-blue-600 shadow" : "text-gray-500"
+                }`}
+              >
+                Trajectory
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeChange("control_joint")}
+                className={`flex-1 py-2 text-xs font-medium rounded-md transition ${
+                  maskControlMode === "control_joint"
+                    ? "bg-white text-blue-600 shadow"
+                    : "text-gray-500"
+                }`}
+              >
+                Control Joint
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Scrollable Content Area */}
+        <div className="flex-1 min-h-0 overflow-y-auto">
           {selectedModel === "maskcontrol" ? (
             <div className="flex flex-col gap-3">
-              <div className="flex w-full bg-gray-100 rounded-lg p-1">
-                <button
-                  type="button"
-                  onClick={() => handleModeChange("avoidance")}
-                  className={`flex-1 py-2 text-xs font-medium rounded-md transition ${
-                    maskControlMode === "avoidance" ? "bg-white text-blue-600 shadow" : "text-gray-500"
-                  }`}
-                >
-                  Avoidance
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleModeChange("trajectory")}
-                  className={`flex-1 py-2 text-xs font-medium rounded-md transition ${
-                    maskControlMode === "trajectory" ? "bg-white text-blue-600 shadow" : "text-gray-500"
-                  }`}
-                >
-                  Trajectory
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleModeChange("control_joint")}
-                  className={`flex-1 py-2 text-xs font-medium rounded-md transition ${
-                    maskControlMode === "control_joint"
-                      ? "bg-white text-blue-600 shadow"
-                      : "text-gray-500"
-                  }`}
-                >
-                  Control Joint
-                </button>
-              </div>
-
               {maskControlMode === "avoidance" ? (
                 <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl p-4 space-y-3">
                   <div className="flex items-start gap-3">
@@ -521,17 +528,21 @@ const Chatbot = forwardRef<ChatbotHandles, ChatbotProps>(
           )}
         </div>
 
+        {/* Add Prompt Button - Fixed */}
         {selectedModel !== "maskcontrol" && (
-          <button
-            type="button"
-            onClick={() => addTextField(textFields.length - 1)}
-            className="flex items-center gap-1 self-start text-xs text-blue-600 hover:text-blue-800 font-medium px-2 py-1 rounded transition"
-          >
-            <Plus className="w-4 h-4" /> Add prompt
-          </button>
+          <div className="flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => addTextField(textFields.length - 1)}
+              className="flex items-center gap-1 self-start text-xs text-blue-600 hover:text-blue-800 font-medium px-2 py-1 rounded transition"
+            >
+              <Plus className="w-4 h-4" /> Add prompt
+            </button>
+          </div>
         )}
 
-        <div className="flex gap-2 pt-2">
+        {/* Submit Buttons - Fixed at bottom */}
+        <div className="flex gap-2 pt-2 flex-shrink-0">
           <FileUploadButton onFileReceived={onFileReceived} />
           <Button
             type="submit"
