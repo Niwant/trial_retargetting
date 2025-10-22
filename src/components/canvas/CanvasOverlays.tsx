@@ -353,18 +353,6 @@ export function CanvasOverlays({
             </div>
           </div>
         )}
-
-        {selectedCharacters.length > 0 && !loadingCharacters && (
-          <div className="rounded-xl border border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Characters</div>
-            <div className="mt-1 text-sm font-medium text-slate-700">
-              {selectedCharacters.length} {selectedCharacters.length === 1 ? 'character' : 'characters'}
-            </div>
-            <div className="mt-1 text-xs text-slate-500">
-              {selectedCharacters.map(char => char.split(' ')[0]).join(', ')}
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="absolute top-6 right-6 bottom-6 z-50 flex flex-col gap-4 w-72 max-w-[calc(100vw-3rem)]">
